@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhoneForge – 3D Virtual Customizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Exo+2:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05050f;--surface:rgba(255,255,255,.04);--glass:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.1);--neon:#00f5ff;--neon2:#bf00ff;--neon3:#ff006e;
+  --gold:#ffd700;--text:#e8eaf6;--muted:rgba(232,234,246,.5);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);font-family:'Exo 2',sans-serif;color:var(--text);min-height:100vh;overflow-x:hidden;cursor:none;}
+
+#cur{position:fixed;width:22px;height:22px;border:2px solid var(--neon);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);z-index:9999;}
+#cur2{position:fixed;width:6px;height:6px;background:var(--neon);border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);z-index:9999;}
+
+.bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(0,245,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,245,255,.03) 1px,transparent 1px);background-size:50px 50px;pointer-events:none;}
+.orb{position:fixed;border-radius:50%;filter:blur(130px);opacity:.13;pointer-events:none;animation:op 8s ease-in-out infinite;}
+.o1{width:600px;height:600px;background:var(--neon);top:-150px;left:-150px;}
+.o2{width:500px;height:500px;background:var(--neon2);bottom:-150px;right:-100px;animation-delay:3s;}
+.o3{width:350px;height:350px;background:var(--neon3);top:40%;left:45%;animation-delay:5s;}
+@keyframes op{0%,100%{opacity:.1;transform:scale(1);}50%{opacity:.18;transform:scale(1.08);}}
+
+header{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:18px 40px;border-bottom:1px solid var(--border);background:rgba(5,5,15,.85);backdrop-filter:blur(20px);}
+.logo{font-family:'Orbitron',monospace;font-size:22px;font-weight:900;background:linear-gradient(135deg,var(--neon),var(--neon2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:3px;}
+.logo em{-webkit-text-fill-color:var(--neon3);font-style:normal;}
+.npills{display:flex;gap:8px;}
+.np{padding:7px 17px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:none;transition:all .3s;font-family:'Exo 2',sans-serif;letter-spacing:1px;}
+.np:hover,.np.on{border-color:var(--neon);color:var(--neon);box-shadow:0 0 14px rgba(0,245,255,.3);background:rgba(0,245,255,.05);}
+.sbadge{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);}
+.sdot{width:8px;height:8px;border-radius:50%;background:#00ff88;box-shadow:0 0 8px #00ff88;animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+.main{position:relative;z-index:5;display:grid;grid-template-columns:270px 1fr 270px;gap:22px;padding:22px 34px;min-height:calc(100vh - 76px);}
+
+.panel{background:var(--glass);border:1px solid var(--border);border-radius:18px;backdrop-filter:blur(20px);padding:18px;display:flex;flex-direction:column;gap:14px;height:fit-content;}
+.pt{font-family:'Orbitron',monospace;font-size:10px;font-weight:700;letter-spacing:3px;color:var(--neon);text-transform:uppercase;padding-bottom:10px;border-bottom:1px solid var(--border);}
+
+.mc{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;cursor:none;border:1px solid var(--border);background:var(--surface);transition:all .3s;}
+.mc.on{border-color:var(--neon);box-shadow:0 0 16px rgba(0,245,255,.2);}
+.mthumb{width:30px;height:50px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;background:linear-gradient(135deg,#1a1a2e,#16213e);border:1px solid var(--border);}
+.mn{font-size:12px;font-weight:600;color:var(--text);}
+.ms{font-size:10px;color:var(--muted);margin-top:2px;}
+.mb{font-size:9px;font-family:'Orbitron',monospace;padding:2px 7px;border-radius:8px;background:rgba(0,245,255,.1);color:var(--neon);border:1px solid rgba(0,245,255,.3);}
+
+.cgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+.cs{aspect-ratio:1;border-radius:9px;cursor:none;border:2px solid transparent;transition:all .3s;position:relative;overflow:hidden;}
+.cs::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;opacity:0;transition:opacity .2s;text-shadow:0 0 8px rgba(255,255,255,.8);}
+.cs.on{border-color:#fff;box-shadow:0 0 12px rgba(255,255,255,.4);}
+.cs.on::after{opacity:1;}
+.cs:hover{transform:scale(1.1);}
+
+.wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.wt{aspect-ratio:9/16;border-radius:7px;cursor:none;border:2px solid transparent;transition:all .3s;}
+.wt:hover,.wt.on{border-color:var(--neon3);box-shadow:0 0 10px rgba(255,0,110,.3);transform:scale(1.05);}
+.wp0{background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);}
+.wp1{background:linear-gradient(135deg,#f7971e,#ffd200);}
+.wp2{background:linear-gradient(135deg,#11998e,#38ef7d);}
+.wp3{background:linear-gradient(135deg,#fc466b,#3f5efb);}
+.wp4{background:radial-gradient(circle,#f953c6,#b91d73);}
+.wp5{background:linear-gradient(135deg,#0575e6,#021b79);}
+.wp6{background:conic-gradient(#ff0080,#ff8c00,#40e0d0,#ff0080);}
+.wp7{background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);}
+.wp8{background:radial-gradient(#00f5ff22 1px,transparent 1px) 0 0/18px 18px,#050510;}
+
+/* =============================================
+   TRUE 3D PHONE FLIP
+   - .p-scene  = perspective container
+   - .p-card   = rotates on Y axis, holds 2 faces
+   - .p-front  = screen side (default visible)
+   - .p-back   = cover+camera side (hidden until rotated ~180deg)
+   ============================================= */
+
+.stage{display:flex;flex-direction:column;align-items:center;gap:22px;}
+.stitle{font-family:'Orbitron',monospace;font-size:24px;font-weight:900;text-align:center;letter-spacing:4px;background:linear-gradient(135deg,#fff,var(--neon));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.ssub{font-size:11px;color:var(--muted);text-align:center;letter-spacing:2px;margin-top:-14px;}
+
+/* Perspective wrapper — does NOT rotate */
+.p-scene{
+  perspective:900px;
+  /* size set by JS */
+  position:relative;
+  user-select:none;
+}
+
+/* Card — this rotates */
+.p-card{
+  width:100%;height:100%;
+  position:relative;
+  transform-style:preserve-3d;
+  animation:floatAnim 4s ease-in-out infinite;
+  cursor:grab;
+  /* CSS custom property trick for float animation */
+}
+.p-card:active{cursor:grabbing;}
+
+@keyframes floatAnim{
+  0%,100%{transform:translateY(0)  rotateX(4deg) rotateY(0deg);}
+  50%{transform:translateY(-14px) rotateX(4deg) rotateY(0deg);}
+}
+
+/* Face shared */
+.p-face{
+  position:absolute;
+  top:0;left:0;
+  width:100%;height:100%;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+
+/* Back face is pre-rotated 180deg around Y */
+.p-back-face{
+  transform:rotateY(180deg);
+}
+
+/* Phone shell — shared styles */
+.p-shell{
+  width:100%;height:100%;
+  border-radius:42px;
+  position:relative;
+  overflow:hidden;
+  border:2px solid rgba(255,255,255,.16);
+  transition:background .55s ease, box-shadow .55s ease;
+}
+
+/* Screen */
+.p-screen{
+  position:absolute;top:13px;left:9px;right:9px;bottom:13px;
+  border-radius:32px;overflow:hidden;
+}
+.scrwp{width:100%;height:100%;display:flex;flex-direction:column;transition:background .5s;}
+.s-notch{width:78px;height:20px;background:rgba(0,0,0,.85);border-radius:0 0 14px 14px;margin:0 auto;}
+.s-status{display:flex;justify-content:space-between;align-items:center;padding:7px 14px;font-size:10px;color:rgba(255,255,255,.9);font-weight:600;}
+.s-icons{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:10px;align-content:start;}
+.aico{aspect-ratio:1;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:13px;background:rgba(255,255,255,.14);backdrop-filter:blur(8px);}
+.s-dock{display:flex;justify-content:center;gap:10px;padding:8px;margin:6px;background:rgba(255,255,255,.1);border-radius:18px;backdrop-filter:blur(20px);}
+.dico{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;}
+
+/* Camera (lives on BACK face shell) */
+.cam-wrap{position:absolute;top:24px;right:20px;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:5;}
+.cam-mod{padding:8px;border-radius:18px;background:rgba(0,0,0,.88);border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;gap:5px;box-shadow:0 4px 16px rgba(0,0,0,.6);}
+.cl{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#1e3a5f,#060612);border:2px solid rgba(255,255,255,.2);box-shadow:0 0 10px rgba(0,245,255,.25);position:relative;overflow:hidden;}
+.cl::after{content:'';position:absolute;width:7px;height:7px;background:rgba(255,255,255,.55);border-radius:50%;top:4px;left:6px;}
+.cf{width:8px;height:8px;border-radius:50%;background:#ffd700;box-shadow:0 0 6px #ffd700;}
+.cl-row{display:flex;gap:5px;}
+.c-lidar{width:13px;height:13px;border-radius:50%;background:rgba(191,0,255,.55);border:1px solid #bf00ff;box-shadow:0 0 7px rgba(191,0,255,.5);}
+
+/* Cover texture overlay (on back shell) */
+.back-tex{position:absolute;inset:0;border-radius:40px;pointer-events:none;transition:background .4s;}
+.back-logo{position:absolute;bottom:56px;left:50%;transform:translateX(-50%);font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:rgba(255,255,255,.14);font-weight:700;white-space:nowrap;}
+
+/* Shine */
+.p-shine{position:absolute;inset:0;pointer-events:none;border-radius:40px;background:linear-gradient(130deg,rgba(255,255,255,.11) 0%,transparent 45%,rgba(0,0,0,.08) 100%);}
+
+/* Side buttons */
+.btn-r{position:absolute;right:-4px;top:110px;width:4px;height:58px;background:rgba(255,255,255,.13);border-radius:2px;}
+.btn-l1{position:absolute;left:-4px;top:90px;width:4px;height:28px;background:rgba(255,255,255,.13);border-radius:2px;}
+.btn-l2{position:absolute;left:-4px;top:132px;width:4px;height:48px;background:rgba(255,255,255,.13);border-radius:2px;}
+
+/* Controls */
+.rctrl{display:flex;gap:12px;align-items:center;}
+.rbtn{padding:9px 18px;border-radius:11px;cursor:none;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12px;font-family:'Exo 2',sans-serif;font-weight:600;transition:all .3s;letter-spacing:1px;}
+.rbtn:hover{border-color:var(--neon);color:var(--neon);box-shadow:0 0 13px rgba(0,245,255,.3);background:rgba(0,245,255,.05);}
+.rlabel{font-size:10px;color:var(--muted);font-family:'Orbitron',monospace;letter-spacing:2px;text-align:center;line-height:1.6;}
+
+/* Lens */
+.lo{display:flex;align-items:center;gap:10px;padding:10px 13px;border-radius:10px;cursor:none;border:1px solid var(--border);background:var(--surface);transition:all .3s;font-size:12px;}
+.lo:hover,.lo.on{border-color:var(--neon2);color:var(--neon2);background:rgba(191,0,255,.05);box-shadow:0 0 11px rgba(191,0,255,.2);}
+
+/* Cover */
+.cb{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:11px;cursor:none;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-size:11px;font-weight:600;transition:all .3s;position:relative;overflow:hidden;}
+.cb::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.04),transparent);transition:left .4s;}
+.cb:hover::before{left:100%;}
+.cb:hover,.cb.on{border-color:var(--neon3);color:var(--neon3);box-shadow:0 0 13px rgba(255,0,110,.2);background:rgba(255,0,110,.05);}
+.cprev{width:26px;height:42px;border-radius:6px;flex-shrink:0;border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;font-size:13px;}
+
+/* Specs */
+.sr{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.sr:last-child{border-bottom:none;}
+.sk{color:var(--muted);}
+.sv{color:var(--neon);font-weight:600;font-family:'Orbitron',monospace;font-size:10px;}
+
+.save{width:100%;padding:13px;border-radius:13px;cursor:none;background:linear-gradient(135deg,var(--neon),var(--neon2));border:none;color:#000;font-weight:900;font-family:'Orbitron',monospace;font-size:12px;letter-spacing:2px;transition:all .3s;}
+.save:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,245,255,.4);}
+
+/* Showcase */
+.showcase{display:flex;gap:14px;align-items:flex-end;justify-content:center;flex-wrap:wrap;}
+.spn{display:flex;flex-direction:column;align-items:center;gap:7px;cursor:none;transition:all .3s;}
+.spn:hover{transform:translateY(-5px);}
+.spbody{border-radius:16px;position:relative;border:1px solid rgba(255,255,255,.13);overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.6);transition:all .3s;}
+.spn:hover .spbody,.spn.on .spbody{box-shadow:0 0 20px rgba(0,245,255,.3);border-color:rgba(0,245,255,.4);}
+.spscr{position:absolute;inset:4px;border-radius:12px;overflow:hidden;}
+.splabel{font-size:9px;font-family:'Orbitron',monospace;color:var(--muted);letter-spacing:1px;}
+.spbadge{font-size:8px;padding:2px 7px;border-radius:7px;background:rgba(0,245,255,.1);color:var(--neon);border:1px solid rgba(0,245,255,.3);font-family:'Orbitron',monospace;}
+
+/* Side indicator */
+.side-ind{display:flex;align-items:center;gap:8px;font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;}
+.sid-dot{width:8px;height:8px;border-radius:50%;transition:background .4s,box-shadow .4s;}
+
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(90px);background:rgba(0,245,255,.1);backdrop-filter:blur(20px);border:1px solid var(--neon);border-radius:13px;padding:13px 26px;font-size:13px;color:var(--neon);font-family:'Orbitron',monospace;letter-spacing:2px;transition:transform .4s ease;z-index:200;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+.ripple{position:absolute;border-radius:50%;background:rgba(0,245,255,.22);animation:rip .6s ease-out forwards;pointer-events:none;}
+@keyframes rip{from{width:0;height:0;opacity:1;transform:translate(-50%,-50%);}to{width:90px;height:90px;opacity:0;transform:translate(-50%,-50%);}}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur2"></div>
+<div class="bg-grid"></div>
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+<div class="orb o3"></div>
+
+<header>
+  <div class="logo">PHONE<em>FORGE</em></div>
+  <div class="npills">
+    <div class="np on">Customize</div>
+    <div class="np">Compare</div>
+    <div class="np">Showcase</div>
+  </div>
+  <div class="sbadge"><div class="sdot"></div><span>LIVE PREVIEW</span></div>
+</header>
+
+<div class="main">
+
+  <!-- LEFT -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <div class="panel">
+      <div class="pt">📱 Phone Model</div>
+      <div style="display:flex;flex-direction:column;gap:8px;" id="modelList">
+        <div class="mc on" onclick="selectModel(0,this)">
+          <div class="mthumb">🔲</div>
+          <div style="flex:1"><div class="mn">ProMax Ultra</div><div class="ms">6.7" Super AMOLED</div></div>
+          <div class="mb">PRO</div>
+        </div>
+        <div class="mc" onclick="selectModel(1,this)">
+          <div class="mthumb">🔳</div>
+          <div style="flex:1"><div class="mn">Nova Edge</div><div class="ms">6.4" Curved OLED</div></div>
+        </div>
+        <div class="mc" onclick="selectModel(2,this)">
+          <div class="mthumb">📲</div>
+          <div style="flex:1"><div class="mn">Slim X</div><div class="ms">6.1" Dynamic LCD</div></div>
+          <div class="mb" style="color:var(--gold);border-color:var(--gold);background:rgba(255,215,0,.1)">NEW</div>
+        </div>
+        <div class="mc" onclick="selectModel(3,this)">
+          <div class="mthumb">💠</div>
+          <div style="flex:1"><div class="mn">Titan Fold</div><div class="ms">7.6" Foldable</div></div>
+          <div class="mb" style="color:var(--neon2);border-color:var(--neon2);background:rgba(191,0,255,.1)">FOLD</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="pt">🎨 Body Color</div>
+      <div class="cgrid" id="colorGrid">
+        <div class="cs on" style="background:#1a1a2e"                                            onclick="selectColor('#1a1a2e','#1a1a2e',this)"></div>
+        <div class="cs"    style="background:#2d2d44"                                            onclick="selectColor('#2d2d44','#2d2d44',this)"></div>
+        <div class="cs"    style="background:#c0c0c0"                                            onclick="selectColor('#c0c0c0','#c0c0c0',this)"></div>
+        <div class="cs"    style="background:#111"                                               onclick="selectColor('#111','#111',this)"></div>
+        <div class="cs"    style="background:#8b0000"                                            onclick="selectColor('#8b0000','#8b0000',this)"></div>
+        <div class="cs"    style="background:#003366"                                            onclick="selectColor('#003366','#003366',this)"></div>
+        <div class="cs"    style="background:#2d5016"                                            onclick="selectColor('#2d5016','#2d5016',this)"></div>
+        <div class="cs"    style="background:linear-gradient(135deg,#ffd700,#ff8c00)"            onclick="selectColor('#b8860b','linear-gradient(135deg,#ffd700,#ff8c00)',this)"></div>
+        <div class="cs"    style="background:linear-gradient(135deg,#ff69b4,#9b59b6)"            onclick="selectColor('#9b59b6','linear-gradient(135deg,#ff69b4,#9b59b6)',this)"></div>
+        <div class="cs"    style="background:linear-gradient(135deg,#00f5ff,#0080ff)"            onclick="selectColor('#0066cc','linear-gradient(135deg,#00f5ff,#0080ff)',this)"></div>
+        <div class="cs"    style="background:linear-gradient(135deg,#ff006e,#ff6b35)"            onclick="selectColor('#cc0044','linear-gradient(135deg,#ff006e,#ff6b35)',this)"></div>
+        <div class="cs"    style="background:linear-gradient(135deg,#f5f5f5,#ddd)"              onclick="selectColor('#f0f0f0','linear-gradient(135deg,#f5f5f5,#ddd)',this)"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="pt">🖼 Wallpaper</div>
+      <div class="wgrid" id="wallpaperGrid">
+        <div class="wt wp0 on" onclick="selectWallpaper(0,this)"></div>
+        <div class="wt wp1"    onclick="selectWallpaper(1,this)"></div>
+        <div class="wt wp2"    onclick="selectWallpaper(2,this)"></div>
+        <div class="wt wp3"    onclick="selectWallpaper(3,this)"></div>
+        <div class="wt wp4"    onclick="selectWallpaper(4,this)"></div>
+        <div class="wt wp5"    onclick="selectWallpaper(5,this)"></div>
+        <div class="wt wp6"    onclick="selectWallpaper(6,this)"></div>
+        <div class="wt wp7"    onclick="selectWallpaper(7,this)"></div>
+        <div class="wt wp8"    onclick="selectWallpaper(8,this)"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CENTER -->
+  <div class="stage">
+    <div class="stitle">PHONEFORGE</div>
+    <div class="ssub">DRAG TO ROTATE · FRONT = SCREEN · BACK = COVER</div>
+
+    <div class="side-ind">
+      <div class="sid-dot" id="sidDot" style="background:var(--neon);box-shadow:0 0 8px var(--neon)"></div>
+      <span id="sidLabel" style="color:var(--neon)">FRONT — SCREEN</span>
+    </div>
+
+    <!-- 3D SCENE -->
+    <div class="p-scene" id="pScene" style="width:240px;height:500px;">
+      <div class="p-card" id="pCard">
+
+        <!-- FRONT FACE -->
+        <div class="p-face p-front-face">
+          <div class="p-shell" id="frontShell">
+            <div class="p-screen">
+              <div class="scrwp wp0" id="scrWp">
+                <div class="s-notch"></div>
+                <div class="s-status"><span>9:41</span><span>📶 🔋</span></div>
+                <div class="s-icons">
+                  <div class="aico">📷</div><div class="aico">🎵</div>
+                  <div class="aico">🌐</div><div class="aico">💬</div>
+                  <div class="aico">📧</div><div class="aico">🗺️</div>
+                  <div class="aico">⚙️</div><div class="aico">📱</div>
+                </div>
+                <div class="s-dock">
+                  <div class="dico">📞</div><div class="dico">📷</div>
+                  <div class="dico">🎮</div><div class="dico">📁</div>
+                </div>
+              </div>
+            </div>
+            <div class="btn-r"></div>
+            <div class="btn-l1"></div>
+            <div class="btn-l2"></div>
+            <div class="p-shine"></div>
+          </div>
+        </div>
+
+        <!-- BACK FACE -->
+        <div class="p-face p-back-face">
+          <div class="p-shell" id="backShell">
+            <!-- cover texture -->
+            <div class="back-tex" id="backTex"></div>
+            <!-- camera -->
+            <div class="cam-wrap" id="camWrap">
+              <div class="cam-mod" id="camMod"></div>
+            </div>
+            <!-- brand -->
+            <div class="back-logo">PHONEFORGE</div>
+            <!-- buttons (mirrored) -->
+            <div class="btn-r" style="right:unset;left:-4px;"></div>
+            <div class="btn-l1" style="left:unset;right:-4px;"></div>
+            <div class="btn-l2" style="left:unset;right:-4px;top:132px;"></div>
+            <div class="p-shine" style="opacity:.4;"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="rctrl">
+      <button class="rbtn" onclick="rotBy(-60)">← ROTATE</button>
+      <div class="rlabel">DRAG &amp; SPIN<br>360° VIEW</div>
+      <button class="rbtn" onclick="rotBy(60)">ROTATE →</button>
+    </div>
+    <button class="rbtn" style="padding:8px 32px;" onclick="flipBack()">🔄 FLIP TO BACK</button>
+
+    <!-- SHOWCASE -->
+    <div class="panel" style="width:100%;">
+      <div class="pt">📱 All Models</div>
+      <div class="showcase" id="showcase"></div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div style="display:flex;flex-direction:column;gap:16px;">
+
+    <div class="panel">
+      <div class="pt">📷 Camera Lens</div>
+      <div style="display:flex;flex-direction:column;gap:7px;" id="lensList">
+        <div class="lo on" onclick="selectLens('single',this)"><span>🔵</span> Single Lens</div>
+        <div class="lo"    onclick="selectLens('dual',this)"><span>🔵🔵</span> Dual Camera</div>
+        <div class="lo"    onclick="selectLens('triple',this)"><span>🔵🔵🔵</span> Triple Camera</div>
+        <div class="lo"    onclick="selectLens('periscope',this)"><span>💠</span> Periscope Pro</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="pt">🎭 Back Cover</div>
+      <div style="display:flex;flex-direction:column;gap:7px;" id="coverList">
+        <div class="cb on" onclick="selectCover('matte',this)">
+          <div class="cprev" style="background:#1a1a2e">🪨</div>
+          <div><div>Matte Finish</div><div style="font-size:9px;color:var(--muted)">Anti-glare coating</div></div>
+        </div>
+        <div class="cb" onclick="selectCover('glass',this)">
+          <div class="cprev" style="background:linear-gradient(135deg,rgba(255,255,255,.3),rgba(255,255,255,.05))">🔮</div>
+          <div><div>Glass Gloss</div><div style="font-size:9px;color:var(--muted)">Mirror-like finish</div></div>
+        </div>
+        <div class="cb" onclick="selectCover('carbon',this)">
+          <div class="cprev" style="background:repeating-linear-gradient(45deg,#111 0,#222 1px,#111 2px,#111 8px)">⬛</div>
+          <div><div>Carbon Fiber</div><div style="font-size:9px;color:var(--muted)">Premium texture</div></div>
+        </div>
+        <div class="cb" onclick="selectCover('leather',this)">
+          <div class="cprev" style="background:#5c3317">🟫</div>
+          <div><div>Vegan Leather</div><div style="font-size:9px;color:var(--muted)">Soft touch feel</div></div>
+        </div>
+        <div class="cb" onclick="selectCover('neon',this)">
+          <div class="cprev" style="background:linear-gradient(135deg,#00f5ff22,#bf00ff22);border:1px solid var(--neon)">💎</div>
+          <div><div>Neon Prism</div><div style="font-size:9px;color:var(--muted)">Holographic RGB</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="pt">⚡ Config</div>
+      <div class="sr"><span class="sk">Model</span><span class="sv" id="cfgModel">ProMax Ultra</span></div>
+      <div class="sr"><span class="sk">Camera</span><span class="sv" id="cfgLens">Single</span></div>
+      <div class="sr"><span class="sk">Cover</span><span class="sv" id="cfgCover">Matte</span></div>
+      <div class="sr"><span class="sk">Color</span><span class="sv" id="cfgColor">#1a1a2e</span></div>
+      <div class="sr"><span class="sk">Wallpaper</span><span class="sv" id="cfgWp">DARK-01</span></div>
+      <div class="sr"><span class="sk">Viewing</span><span class="sv" id="cfgSide">FRONT</span></div>
+    </div>
+
+    <button class="save" onclick="doSave(this)">💾 SAVE CONFIG</button>
+
+  </div>
+</div>
+
+<div class="toast" id="toast">✅ Config Saved!</div>
+
+<script>
+/* CURSOR */
+const cur=document.getElementById('cur'),cur2=document.getElementById('cur2');
+document.addEventListener('mousemove',e=>{
+  cur.style.left=e.clientX+'px';cur.style.top=e.clientY+'px';
+  cur2.style.left=e.clientX+'px';cur2.style.top=e.clientY+'px';
+});
+
+/* STATE */
+const S={model:0,colorHex:'#1a1a2e',colorBg:'#1a1a2e',lens:'single',cover:'matte',wp:0};
+const MDL=[
+  {name:'ProMax Ultra',w:240,h:500},
+  {name:'Nova Edge',   w:226,h:476},
+  {name:'Slim X',      w:212,h:450},
+  {name:'Titan Fold',  w:254,h:506}
+];
+const WPN=['DARK-01','SOLAR','FOREST','NEON-POP','ROSE','OCEAN','CHROMA','VOID','GRID'];
+const WPC=['wp0','wp1','wp2','wp3','wp4','wp5','wp6','wp7','wp8'];
+const CTEX={
+  matte:'',
+  glass:'radial-gradient(circle at 28% 22%, rgba(255,255,255,.35) 0%, transparent 55%)',
+  carbon:'repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0,rgba(255,255,255,.05) 1px,transparent 1px,transparent 8px),repeating-linear-gradient(-45deg,rgba(255,255,255,.05) 0,rgba(255,255,255,.05) 1px,transparent 1px,transparent 8px)',
+  leather:'repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0,rgba(0,0,0,.14) 1px,transparent 1px,transparent 4px)',
+  neon:'conic-gradient(rgba(0,245,255,.14),rgba(191,0,255,.14),rgba(255,0,110,.14),rgba(0,245,255,.14))'
+};
+
+/* 3D ROTATION */
+let rotY=0,isDrag=false,dragX=0,dragRot=0,hoverActive=false;
+const card=document.getElementById('pCard');
+const scene=document.getElementById('pScene');
+
+function setRot(y,smooth){
+  card.style.animation='none';
+  if(smooth){
+    card.style.transition='transform .6s cubic-bezier(.4,0,.2,1)';
+    setTimeout(()=>card.style.transition='none',620);
+  } else {
+    card.style.transition='none';
+  }
+  card.style.transform=`rotateX(4deg) rotateY(${y}deg)`;
+  updateInd(y);
+}
+
+/* Drag */
+scene.addEventListener('mousedown',e=>{
+  isDrag=true; dragX=e.clientX; dragRot=rotY;
+  e.preventDefault();
+});
+document.addEventListener('mousemove',e=>{
+  if(!isDrag) return;
+  rotY=dragRot+(e.clientX-dragX)*0.55;
+  setRot(rotY,false);
+});
+document.addEventListener('mouseup',()=>{ isDrag=false; });
+
+/* Hover tilt */
+scene.addEventListener('mousemove',e=>{
+  if(isDrag) return;
+  const r=scene.getBoundingClientRect();
+  const dx=(e.clientX-r.left-r.width/2)/(r.width/2);
+  const dy=(e.clientY-r.top-r.height/2)/(r.height/2);
+  card.style.animation='none';
+  card.style.transition='none';
+  card.style.transform=`rotateX(${4+dy*-10}deg) rotateY(${rotY+dx*14}deg)`;
+  updateInd(rotY+dx*14);
+});
+scene.addEventListener('mouseleave',()=>{
+  card.style.animation='floatAnim 4s ease-in-out infinite';
+  updateInd(rotY);
+});
+
+function rotBy(d){ rotY+=d; setRot(rotY,true); }
+function flipBack(){
+  const n=((rotY%360)+360)%360;
+  rotY=(n<90||n>270)?180:0;
+  setRot(rotY,true);
+}
+
+/* Indicator */
+function updateInd(y){
+  const n=((y%360)+360)%360;
+  const back=(n>90&&n<270);
+  const lbl=document.getElementById('sidLabel');
+  const dot=document.getElementById('sidDot');
+  const cfg=document.getElementById('cfgSide');
+  if(back){
+    lbl.textContent='BACK — COVER & CAMERA';
+    lbl.style.color='var(--neon3)';
+    dot.style.background='var(--neon3)';
+    dot.style.boxShadow='0 0 8px var(--neon3)';
+    cfg.textContent='BACK';
+  } else {
+    lbl.textContent='FRONT — SCREEN';
+    lbl.style.color='var(--neon)';
+    dot.style.background='var(--neon)';
+    dot.style.boxShadow='0 0 8px var(--neon)';
+    cfg.textContent='FRONT';
+  }
+}
+
+/* RIPPLE */
+function ripple(e,el){
+  const r=document.createElement('div');
+  r.className='ripple';
+  const rc=el.getBoundingClientRect();
+  r.style.left=(e.clientX-rc.left)+'px';
+  r.style.top=(e.clientY-rc.top)+'px';
+  el.style.position='relative';
+  el.appendChild(r);
+  setTimeout(()=>r.remove(),650);
+}
+
+/* Apply shells color + cover tex */
+function refreshShells(){
+  const fs=document.getElementById('frontShell');
+  const bs=document.getElementById('backShell');
+  const glow=`0 0 0 1px rgba(255,255,255,.04),0 28px 70px rgba(0,0,0,.85),0 0 36px ${S.colorHex}55,inset 0 1px 0 rgba(255,255,255,.12)`;
+  fs.style.background=S.colorBg;
+  fs.style.boxShadow=glow;
+  bs.style.background=S.colorBg;
+  bs.style.boxShadow=(S.cover==='neon')
+    ?`0 0 0 1px rgba(0,245,255,.3),0 28px 70px rgba(0,0,0,.85),0 0 55px rgba(0,245,255,.22),0 0 75px rgba(191,0,255,.12),inset 0 1px 0 rgba(255,255,255,.12)`
+    :glow;
+  document.getElementById('backTex').style.background=CTEX[S.cover]||'';
+}
+
+/* MODEL */
+function selectModel(i,el){
+  ripple(event,el);
+  document.querySelectorAll('.mc').forEach(m=>m.classList.remove('on'));
+  el.classList.add('on');
+  S.model=i;
+  const m=MDL[i];
+  const sc=document.getElementById('pScene');
+  sc.style.width=m.w+'px'; sc.style.height=m.h+'px';
+  document.querySelectorAll('.p-shell').forEach(s=>{s.style.width=m.w+'px';s.style.height=m.h+'px';});
+  document.getElementById('cfgModel').textContent=m.name;
+  updateShowcase();
+}
+
+/* COLOR */
+function selectColor(hex,bg,el){
+  ripple(event,el);
+  document.querySelectorAll('.cs').forEach(s=>s.classList.remove('on'));
+  el.classList.add('on');
+  S.colorHex=hex; S.colorBg=bg;
+  refreshShells();
+  document.getElementById('cfgColor').textContent=hex;
+  updateShowcase();
+  // refresh camera lens glow
+  renderCam(S.lens);
+}
+
+/* WALLPAPER */
+function selectWallpaper(i,el){
+  ripple(event,el);
+  document.querySelectorAll('.wt').forEach(w=>w.classList.remove('on'));
+  el.classList.add('on');
+  S.wp=i;
+  document.getElementById('scrWp').className='scrwp '+WPC[i];
+  document.getElementById('cfgWp').textContent=WPN[i];
+  updateShowcase();
+}
+
+/* LENS */
+function selectLens(type,el){
+  ripple(event,el);
+  document.querySelectorAll('.lo').forEach(l=>l.classList.remove('on'));
+  el.classList.add('on');
+  S.lens=type;
+  renderCam(type);
+  document.getElementById('cfgLens').textContent=type.charAt(0).toUpperCase()+type.slice(1);
+}
+
+function renderCam(type){
+  const mod=document.getElementById('camMod');
+  const l=()=>'<div class="cl"></div>';
+  const row=(n)=>`<div class="cl-row">${l().repeat(n)}</div>`;
+  const flash='<div class="cf"></div>';
+  if(type==='single')    mod.innerHTML=l()+flash;
+  else if(type==='dual') mod.innerHTML=l()+l()+flash;
+  else if(type==='triple') mod.innerHTML=row(2)+l()+flash;
+  else if(type==='periscope') mod.innerHTML=l()+row(2)+l()+'<div class="c-lidar"></div>'+flash;
+  mod.querySelectorAll('.cl').forEach(c=>{
+    c.style.boxShadow=`0 0 10px ${S.colorHex}88,inset 0 0 8px rgba(0,245,255,.2)`;
+  });
+}
+
+/* COVER */
+function selectCover(cover,el){
+  ripple(event,el);
+  document.querySelectorAll('.cb').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  S.cover=cover;
+  refreshShells();
+  document.getElementById('cfgCover').textContent=cover.charAt(0).toUpperCase()+cover.slice(1);
+  // Auto-flip to back to see cover
+  rotY=180;
+  setRot(rotY,true);
+}
+
+/* SHOWCASE */
+const SCOLS=['#1a1a2e','#c0c0c0','#8b0000','#003366'];
+function updateShowcase(){
+  const box=document.getElementById('showcase');
+  box.innerHTML=MDL.map((m,i)=>{
+    const w=Math.round(m.w*.31),h=Math.round(m.h*.31);
+    return `<div class="spn ${i===S.model?'on':''}" onclick="selectModel(${i},document.querySelectorAll('.mc')[${i}])">
+      <div class="spbody" style="width:${w}px;height:${h}px;background:${SCOLS[i]};">
+        <div class="spscr"><div class="scrwp ${WPC[S.wp]}" style="height:100%"></div></div>
+      </div>
+      <div class="splabel">${m.name}</div>
+      ${i===S.model?'<div class="spbadge">ACTIVE</div>':''}
+    </div>`;
+  }).join('');
+}
+
+/* SAVE */
+function doSave(el){
+  ripple(event,el);
+  const t=document.getElementById('toast');
+  t.textContent=`✅ ${MDL[S.model].name} Saved!`;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+/* INIT */
+renderCam('single');
+refreshShells();
+updateShowcase();
+updateInd(0);
+</script>
+</body>
+</html>
